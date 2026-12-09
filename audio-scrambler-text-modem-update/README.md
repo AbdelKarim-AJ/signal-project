@@ -1,7 +1,7 @@
 # Audio Scrambler
 
 A Python desktop project for digital signals: voice processing, an audible encrypted
-text modem, and authenticated image encryption. Python 3.10+; tested with offscreen
+text modem. Python 3.10+; tested with offscreen
 Qt on Linux and designed for the user's Windows desktop environment.
 
 ## Install and run
@@ -16,58 +16,21 @@ python -m venv .venv
 .\.venv\Scripts\python.exe run.py
 ```
 
-The optional `requirements-text.txt` installs cryptography for BOTH TextModem and
-Images. No additional image-specific packages are required; Pillow is already
-part of the main requirements. If these features already worked, no install is
-needed for the Images/UI update. For M4A input only, install `requirements-m4a.txt`
-if FFmpeg is not already available on PATH.
+The optional `requirements-text.txt` installs cryptography for TextModem.
+For M4A input only, install `requirements-m4a.txt` if FFmpeg is not already
+available on PATH.
 
 | Page | Purpose |
 |---|---|
 | Cleanup | Manual filters, synthetic noise experiment and AI Strong v2 |
 | Encrypt / Decrypt | Reversible voice scrambling and recovery with a password |
-| Steps | Voice processing stages, waveform and spectrum |
-| Filter | Interactive poles/zeros, H(z), inverse and stability |
-| Hidden | Text rendered in a high-frequency audio spectrogram |
-| Analysis | Handwritten DFT versus FFT timing |
 | TextModem | AES-encrypted text represented by audible BFSK tones |
-| Images | Original image → encrypted noise PNG → exact original file |
 
-## Images
+The encryption stages (waveform and spectrum at each step) are a separate program:
 
-### Encrypt
-
-1. Open **Images → Encrypt image** and choose PNG, JPEG, WEBP, BMP, GIF or TIFF.
-2. Enter a password and press **Encrypt image**.
-3. The output is a valid RGB PNG that looks like colored noise.
-4. **Save encrypted PNG** exports the standalone cipher image. Transfer that PNG
-   as a file, without resizing, pixel/color changes or lossy conversion.
-
-### Receiver
-
-1. On this or another laptop open **Images → Open and decrypt**.
-2. **Open encrypted PNG**, enter the same password, then **Decrypt image**.
-3. **Save original image** restores the exact original bytes and original format,
-   including metadata/animation. The preview shows the first frame of animations.
-4. For a local demo, **Try receiver on this laptop** stages only the encrypted PNG
-   and switches to the receiver tab. If its password is empty the sender password
-   is copied for convenience; decryption still authenticates the encrypted data.
-
-Images travel as files, not as audio. The receiver needs only the encrypted PNG
-and password, not the sender's original file or a sidecar. Inputs are limited to
-20 MB / 20 megapixels; encrypted PNG input is limited to 22 MB. Cipher PNGs may
-have different dimensions from the source, to compactly store the encrypted file.
-
-Encryption is AES-256-GCM with a fresh 16-byte salt and 12-byte nonce on each
-operation. scrypt derives the 32-byte key (N=16384, r=8, p=1). Header and encrypted
-length are authenticated. RGB pixel bytes hold an `IMGAES01` envelope: magic (8),
-ciphertext length (4, big-endian), salt (16), nonce (12), ciphertext plus GCM tag,
-and random padding to the PNG canvas size. No PNG text metadata is required;
-lossless re-saving that preserves every RGB pixel is supported. Padding outside
-the authenticated envelope is not part of the original file.
-
-A wrong password, damaged encrypted pixels or an altered header is rejected and
-no restored image is displayed or saved. All processing is local.
+```powershell
+.\.venv\Scripts\python.exe steps.py
+```
 
 ## TextModem
 

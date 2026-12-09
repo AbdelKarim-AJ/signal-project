@@ -10,14 +10,14 @@ from scrambler import audio_io
 
 from . import screens
 from .text_modem import TextModem
-from .images import Images
 from .audio import Player, Recorder
 from .charts import Waveform
 from .style import SHEET
 from .widgets import PlayBar, Runner, button, card, label, row
 
 MAX_FILE = 50 * 1024 * 1024
-NAMES = ["Cleanup", "Encrypt", "Decrypt", "Steps", "Filter", "Hidden", "Analysis", "TextModem", "Images"]
+PAGES = {"Cleanup": screens.Cleanup, "Encrypt": screens.Encrypt,
+         "Decrypt": screens.Decrypt, "TextModem": TextModem}
 
 
 def demo_sound(rate=44100):
@@ -30,9 +30,9 @@ def demo_sound(rate=44100):
 
 
 class Window(QMainWindow):
-    def __init__(self):
+    def __init__(self, pages=PAGES, start="Encrypt", title="Audio Scrambler"):
         super().__init__()
-        self.setWindowTitle("Audio Scrambler")
+        self.setWindowTitle(title)
         self.resize(1200, 860)
         self.setMinimumSize(880, 560)
         self.setAcceptDrops(True)
@@ -52,13 +52,14 @@ class Window(QMainWindow):
         side.setSpacing(4)
         side.addWidget(label("Scrambler", "brand"))
         self.nav = QButtonGroup(self)
-        for name in NAMES:
+        for name in pages:
             b = button("Text Modem" if name == "TextModem" else name, "nav", lambda n=name: self.show_screen(n))
             b.setProperty("screen_name", name)
             b.setCheckable(True)
             self.nav.addButton(b)
             side.addWidget(b)
         side.addStretch()
+        sidebar.setVisible(len(pages) > 1)
 
         page = QWidget()
         page.setObjectName("page")
@@ -68,7 +69,7 @@ class Window(QMainWindow):
         content.setSpacing(16)
         self.source = self._build_source()
         content.addWidget(self.source)
-        self.screens = {name: (TextModem if name == "TextModem" else Images if name == "Images" else getattr(screens, name))(self) for name in NAMES}
+        self.screens = {name: page_class(self) for name, page_class in pages.items()}
         for screen in self.screens.values():
             content.addWidget(screen)
         content.addStretch()
@@ -93,7 +94,7 @@ class Window(QMainWindow):
         self.toast_timer.timeout.connect(self.toast.hide)
         self.record_timer = QTimer(self, interval=200)
         self.record_timer.timeout.connect(self._recording_tick)
-        self.show_screen("Encrypt")
+        self.show_screen(start)
 
     def _build_source(self):
         self.record_button = button("●  Record", on_click=self.toggle_recording)
@@ -196,9 +197,8 @@ class Window(QMainWindow):
             return self.fail(str(e))
         self.set_recording(samples, rate, name)
 
-    def encrypted_ready(self, data, recording, zeros, poles):
+    def encrypted_ready(self, data, recording):
         self.screens["Decrypt"].set_last(data, recording)
-        self.screens["Filter"].set_key_filter(zeros, poles)
 
     # ---------- files
     def ask_open(self, kinds):
@@ -234,12 +234,7 @@ class Window(QMainWindow):
         paths = [Path(u.toLocalFile()) for u in event.mimeData().urls() if u.isLocalFile()]
         if not paths:
             return
-        if self.current == "Images":
-            if self.screens["Images"].tabs.currentIndex() == 1:
-                self.screens["Images"].load_encrypted(paths[0])
-            else:
-                self.screens["Images"].load_image(paths[0])
-        elif self.current == "TextModem":
+        if self.current == "TextModem":
             self.screens["TextModem"].load_received(paths[0])
         elif self.current == "Decrypt":
             self.screens["Decrypt"].open_path(paths[0])
@@ -247,7 +242,8 @@ class Window(QMainWindow):
             self.load_audio(paths[0])
 
     def closeEvent(self, event):
-        self.screens["TextModem"].shutdown()
+        if "TextModem" in self.screens:
+            self.screens["TextModem"].shutdown()
         self.player.stop()
         if self.recorder.active:
             self.record_timer.stop()
