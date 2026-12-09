@@ -1,0 +1,2 @@
+# AES-GCM authenticated encryption; one-time install in the existing venv.
+cryptography>=43,<53

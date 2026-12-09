@@ -1,0 +1,2 @@
+# Optional local CPU speech enhancement; no TensorFlow or PyTorch needed.
+onnxruntime>=1.23,<2

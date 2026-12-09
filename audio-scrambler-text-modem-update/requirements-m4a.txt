@@ -1,0 +1,2 @@
+# Optional AAC/M4A decoder. Not needed when FFmpeg is already on PATH.
+imageio-ffmpeg>=0.6,<1
